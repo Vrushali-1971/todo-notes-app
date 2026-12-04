@@ -21,3 +21,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Secrets
+k8s/secret.yaml
