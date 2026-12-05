@@ -87,7 +87,7 @@ kind: Service
 metadata:
   name: db
 spec:
-  type: ClusterIP
+  type: clusterIP
   selector:
     app: mysql
   ports:
