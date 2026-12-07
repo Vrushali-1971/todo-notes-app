@@ -14,6 +14,18 @@ spec:
       labels:
         app: web
     spec:
+      initContainers:
+        - name: wait-for-db
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z db 3306; do
+                echo "Waiting for MySQL (db:3306)..."
+                sleep 2
+              done
+              echo "MySQL is ready!"
       containers:
         - name: web-app
           image: vrushalicloud/todo-notes-app:v1
