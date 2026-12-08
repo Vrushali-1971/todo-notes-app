@@ -90,10 +90,9 @@ kind: Service
 metadata:
   name: web-service
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
     app: web
   ports:
     - port: 5000
       targetPort: 5000
-      nodePort: 30080
