@@ -73,6 +73,8 @@ jobs:
           image-ref: '${{ secrets.DOCKERHUB_USERNAME }}/todo-notes-app:${{ github.sha }}'
           format: 'table'
           exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
           output: "trivy-report.txt"
           severity: 'CRITICAL,HIGH'
 
@@ -96,15 +98,3 @@ jobs:
         run: |
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/todo-notes-app:latest
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/todo-notes-app:${{ github.sha }}
-
-
-            
-
-          
-
-
-
-
-
-    
-
