@@ -1,35 +1,60 @@
-# Containerizing `todo-notes-app` with Docker & Docker Compose
-
-## 1. Project Overview
-`todo-notes-app` is a two-tier web application consisting of a **Python/Flask** application tier and a **MySQL 8.0** database tier, allowing users to create, edit, and delete notes and tasks. I containerized the application using a multi-stage **Dockerfile** and orchestrated both tiers locally using **Docker Compose** so the entire stack runs reproducibly with a single command (`docker compose up -d`).
+# Containerization (Docker and Docker Compose)
 
 ---
 
-## 2. `Dockerfile` Architecture & Design Decisions
-* **Base Image (`python:3.9-slim`):** Chosen over the full Python image because it strips unnecessary OS utilities and compilers, reducing image size, pull times, and security vulnerabilities while keeping required Python libraries.
+## What I added:
 
-* **Working Directory (`WORKDIR /app`):** Isolates application files from the container's root (`/`) filesystem and prevents path conflicts during builds and runtime.
+### Dockerfile & Image Optimization
+* **Base Image (`python:3.12-slim`):** Chosen over the full Python image to strip out unnecessary OS packages and utilities, reducing both image footprint and attack surface.
 
-* **Layer Caching (`COPY requirements.txt .` before `COPY . .`):** Docker caches image layers sequentially. Installing Python dependencies before copying application code ensures that modifying `app.py` reuses the cached dependency layer rather than reinstalling packages from scratch.
+- **Multi-Stage Build & Image Size Evolution:** Separated the build stage (installing dependencies and compiling wheels) from the final runtime stage so build tools and `pip` caches are excluded from the production image—initially reducing the image size from **~201 MB** (single-stage) to **~193 MB**. Later, while integrating GitHub Actions CI, `apt-get upgrade` was added to the runtime stage to patch OS-level CVEs flagged by Trivy, trading ~29 MB of extra layer size for improved security and bringing the final image to **~222 MB** uncompressed on disk (**~75 MB** compressed on Docker Hub).
 
-* **Multi-Stage Build:** Separates build-time dependencies/caches from the final runtime image, copying only compiled artifacts and installed packages to keep the production image lightweight and secure.
+* **Non-Root Execution:** Created a dedicated non-root user and transferred application directory ownership (`chown`) so the container runs with least-privilege permissions, mitigating privilege escalation risks while keeping file read/write access intact.
 
-* **Non-Root User (`USER` + `chown`):** Runs the Flask process as a dedicated non-root user instead of `root`, following the principle of least privilege to limit container breakout risks.
+- Check Dockerfile - [Dockerfile](./Dockerfile)
+
+- Built the Docker image using the Dockerfile
+
+Commands used: 
+```bash
+docker build -t todo-notes-app:v2 .    # Builds and tags the image using Dockerfile in the current folder
+docker images                          # Shows docker images
+```
+
+* **Verification:**
+
+![Docker-build](./docs/screenshots/build-docker-image.jpg)
+
+![Single-stage-build](./docs/screenshots/single-stage-build.jpg)
+
+![Docker-images](./docs/screenshots/docker-images.jpg)
 
 ---
 
-## 3. `docker-compose.yaml` Architecture & Design Decisions
+### Local Multi-Container Orchestration (Docker Compose)
 
-* **Single-Command Orchestration:** Defines image builds, containers, networks, volumes, health checks, and environment configuration declaratively in one YAML file.
+* **Why Docker Compose:** Orchestrated the multi-container **Flask/Gunicorn** and **MySQL** stack locally using a single declarative configuration (`docker-compose.yaml`) and one command (`docker compose up -d`), replacing error-prone manual `docker run` CLI flags.
 
-* **Services (`web` & `db`):** `web` builds from the local `Dockerfile`, while `db` pulls the official `mysql:8.0` image.
+* **Networking & Persistence:** Automatically provisioned a custom bridge network for isolated service-to-service DNS resolution between the app and database, while mounting a persistent volume to preserve MySQL data across container restarts.
 
-* **Healthchecks & Startup Order (`healthcheck` + `depends_on`):**
-  * Healthchecks verify that MySQL is actually ready to accept queries (not just that the container process started).
-  * Pairing `depends_on` with `condition: service_healthy` prevents `web` from starting early and crashing with database connection errors.
+* **Configuration & Secrets Management (`.env`):** Externalized database credentials (`DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, and `FLASK_SECRET_KEY`) into an untracked `.env` file interpolated into `web` and `db` services at runtime, keeping sensitive secrets out of source code and version control while defining non-sensitive service defaults (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`) directly in `docker-compose.yaml`.
 
-* **Persistent Storage (`volumes`):** Mounts a named volume (`mysql-data:/var/lib/mysql`) to the database container so todo records persist even if the container is stopped, recreated, or deleted.
+* **Startup Ordering & Health Checks (`healthcheck` + `depends_on`):** Configured container health checks to verify MySQL readiness and Flask/Gunicorn responsiveness, pairing `depends_on` (`condition: service_healthy`) on the `web` service so the application waits until `db` is ready to accept connections—preventing startup race conditions and connection errors.
 
-* **Environment Variables (`.env`):** Externalizes configuration (`DB_HOST`, `DB_USER`, `MYSQL_PASSWORD`) from source code so the same Docker image works across environments without rebuilding, while keeping sensitive credentials out of Git.
+* **Service Discovery & App-to-DB Connectivity:** The Flask/Gunicorn `web` service connects to MySQL on port `3306` using the service hostname `db` (injected via `.env`). Because both containers run on a custom user-defined bridge network, Docker's embedded DNS dynamically resolves `db` to the database container's IP address—eliminating fragile hardcoded IPs that break across container restarts.
 
-* **Networking & Internal DNS:** Docker Compose attaches both services to an isolated bridge network with an embedded DNS server (`127.0.0.11`). This allows `web` to reach MySQL using its service name (`db`) instead of fragile, dynamic container IP addresses.
+- Check Compose file - [docker-compose.yaml](./docker-compose.yaml)
+
+* **Commands run:**
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+* **Verification:**
+
+![Build](./docs/screenshots/docker-compose-build.jpg)
+
+![Containers](./docs/screenshots/docker-compose-ps.jpg)
+
+---
