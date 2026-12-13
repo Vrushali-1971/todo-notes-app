@@ -3,7 +3,7 @@ FROM python:3.12-slim AS builder
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY app/requirements.txt .
 
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
@@ -17,7 +17,8 @@ COPY --from=builder /install /usr/local
 
 RUN adduser --disabled-password devopsuser
 
-COPY --chown=devopsuser:devopsuser . .
+COPY --chown=devopsuser:devopsuser app/ .
+COPY --chown=devopsuser:devopsuser templates/ ./templates/
 
 USER devopsuser
 
