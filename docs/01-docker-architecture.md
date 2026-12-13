@@ -11,7 +11,7 @@
 
 * **Non-Root Execution:** Created a dedicated non-root user and transferred application directory ownership (`chown`) so the container runs with least-privilege permissions, mitigating privilege escalation risks while keeping file read/write access intact.
 
-- Check Dockerfile - [Dockerfile](./Dockerfile)
+- Check Dockerfile - [Dockerfile](../Dockerfile)
 
 - Built the Docker image using the Dockerfile
 
@@ -23,11 +23,11 @@ docker images                          # Shows docker images
 
 * **Verification:**
 
-![Docker-build](./docs/screenshots/build-docker-image.jpg)
+![Docker-build](./screenshots/build-docker-image.jpg)
 
-![Single-stage-build](./docs/screenshots/single-stage-build.jpg)
+![Single-stage-build](./screenshots/single-stage-build.jpg)
 
-![Docker-images](./docs/screenshots/docker-images.jpg)
+![Docker-images](./screenshots/docker-images.jpg)
 
 ---
 
@@ -43,7 +43,7 @@ docker images                          # Shows docker images
 
 * **Service Discovery & App-to-DB Connectivity:** The Flask/Gunicorn `web` service connects to MySQL on port `3306` using the service hostname `db` (injected via `.env`). Because both containers run on a custom user-defined bridge network, Docker's embedded DNS dynamically resolves `db` to the database container's IP address—eliminating fragile hardcoded IPs that break across container restarts.
 
-- Check Compose file - [docker-compose.yaml](./docker-compose.yaml)
+- Check Compose file - [docker-compose.yaml](../docker-compose.yaml)
 
 * **Commands run:**
 ```bash
@@ -53,8 +53,8 @@ docker compose ps
 
 * **Verification:**
 
-![Build](./docs/screenshots/docker-compose-build.jpg)
+![Build](./screenshots/docker-compose-build.jpg)
 
-![Containers](./docs/screenshots/docker-compose-ps.jpg)
+![Containers](./screenshots/docker-compose-ps.jpg)
 
 ---
