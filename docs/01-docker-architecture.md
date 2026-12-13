@@ -1,5 +1,4 @@
 # Containerization (Docker and Docker Compose)
-
 ---
 
 ## What I added:
@@ -23,7 +22,7 @@ docker images                          # Shows docker images
 
 * **Verification:**
 
-![Docker-build](./screenshots/build-docker-image.jpg)
+![Docker-build](./screenshots/build-docker-build.jpg)
 
 ![Single-stage-build](./screenshots/single-stage-build.jpg)
 
