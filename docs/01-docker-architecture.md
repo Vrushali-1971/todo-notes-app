@@ -22,7 +22,7 @@ docker images                          # Shows docker images
 
 * **Verification:**
 
-![Docker-build](./screenshots/build-docker-build.jpg)
+![Docker-build](./screenshots/docker-build.jpg)
 
 ![Single-stage-build](./screenshots/single-stage-build.jpg)
 
