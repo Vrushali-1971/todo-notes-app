@@ -34,7 +34,6 @@ Migrated `todo-notes-app` from single-host Docker Compose to a self-healing, aut
 ### 2. ConfigMap & Secret (Configuration & Credentials)
 
 **Architectural Purpose:**
-
 - **ConfigMap (`todo-config`):** Externalizes non-sensitive application and database configuration from container images, holding both runtime key-value settings 
    (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`) and the database bootstrap script (`init.sql`).
 
@@ -55,7 +54,6 @@ Migrated `todo-notes-app` from single-host Docker Compose to a self-healing, aut
 ### 3. Resource Management, Init Containers & Health Probes
 
 **Architectural Purpose:**
-
 - **Resource `requests` & `limits`:**
   - **`requests`:** Tells the Kubernetes scheduler the minimum CPU and memory to reserve on a 
        node before scheduling the pod (and provides the baseline denominator for HPA 
@@ -87,9 +85,9 @@ Migrated `todo-notes-app` from single-host Docker Compose to a self-healing, aut
 ### 4. StatefulSet & Headless Service (Database Tier)
 
 - **Manifest:** [mysql-statefulset.yaml](../k8s/mysql-statefulset.yaml)
+- **Manifest:** [db-service.yaml](../k8s/db-service.yaml)
 
 **Architectural Purpose:**
-
 - **Why Replace Deployment for MySQL:** A standard `Deployment` treats pods as interchangeable and shares a single volume across replicas, which risks data corruption if 
    multiple database pods write concurrently.
 
@@ -103,6 +101,7 @@ Migrated `todo-notes-app` from single-host Docker Compose to a self-healing, aut
 
 **How They Connect:**
 - **StatefulSet → PVC → PV → Pod:** `volumeClaimTemplates` dynamically generates a PVC named `<template-name>-<pod-name>` (`mysql-storage-mysql-statefulset-0`), binds it to a dynamically provisioned PersistentVolume (PV) on disk, and mounts it to `/var/lib/mysql` inside `mysql-statefulset-0`.
+
 - **Web Pods → Headless Service → MySQL Pod:** `web-deployment` sets `DB_HOST=db`. Because `db` has `clusterIP: None` and `selector: app=mysql`, CoreDNS resolves `db` directly to `mysql-statefulset-0`'s pod IP (and full FQDN `mysql-statefulset-0.db.default.svc.cluster.local`) on port `3306`.
 
 ---
@@ -123,6 +122,8 @@ Migrated `todo-notes-app` from single-host Docker Compose to a self-healing, aut
 
 ### 6. Autoscaling (`metrics-server` & `HorizontalPodAutoscaler`)
 
+- **Manifest:** [hpa.yaml](../k8s/hpa.yaml)
+
 **Architectural Purpose:**
 - **`metrics-server`:** Collects real-time CPU and memory telemetry from kubelets across cluster nodes and exposes it via the Kubernetes Metrics API (`metrics.k8s.io`).
 - **HorizontalPodAutoscaler (`HPA`):** Automatically scales the number of `web-deployment` pods up or down based on average CPU utilization percentage, maintaining responsiveness during traffic spikes and conserving resources during idle periods.
@@ -132,19 +133,29 @@ Migrated `todo-notes-app` from single-host Docker Compose to a self-healing, aut
 
 ---
 
-## Deployment & Verification
+### Deployment & Verification
+
+Deploy all Kubernetes manifests in the `k8s/` directory:
 
 ```bash
-# Apply Kubernetes manifests
 kubectl apply -f k8s/
-
-# Verify Deployments, StatefulSet, Pods, Services, and PVCs
-kubectl get all,pvc
-
-# Verify Gateway API status and attached HTTPRoute
-kubectl get gateway,httproute
-
-# Verify metrics-server and HPA scaling targets
-kubectl top pods
-kubectl get hpa
 ```
+
+### Verification
+
+- **Cluster Workloads, Services & PVC (`kubectl get all,pvc`):**
+  ![K8s Workloads and Storage](./screenshots/k8s-workloads.jpg)
+
+- **Init Container Dependency Check (`kubectl logs -l app=web -c wait-for-db`):**
+  ![Init Container Verification](./screenshots/k8s-init-container.jpg)
+
+- **Metrics Server & Baseline HPA (`kubectl top pods` & `kubectl get hpa`):**
+  ![Metrics Server and HPA](./screenshots/k8s-metrics-hpa.jpg)
+
+- **HPA Load Test & Scale-Out (`kubectl get hpa -w`):**
+  ![HPA Load Test Scaling](./screenshots/k8s-hpa-load-test.jpg)
+
+- **Gateway API & HTTPRoute Status (`kubectl get gateway,httproute`):**
+  ![Gateway and HTTPRoute](./screenshots/k8s-gateway.jpg)
+
+---
