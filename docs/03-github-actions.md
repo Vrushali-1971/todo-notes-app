@@ -75,19 +75,19 @@ Automated Continuous Integration (CI) pipeline that lints Python code, scans for
 
 ### 1. CI Workflow Dependency Graph
 Shows `lint-and-test` (14s) and `validate-k8s` (6s) running in parallel as quality gates before triggering `Build-push` (40s), along with 4 uploaded scan/report artifacts.
-![GitHub Actions Workflow Graph](./images/ci-workflow-graph.jpg)
+![GitHub Actions Workflow Graph](./screenshots/ci-workflow-graph.jpg)
 
 ### 2. Static Analysis & Security Linting (`flake8` & `bandit`)
 Confirms clean code style validation and zero security findings across 129 lines of Python application code (`bandit -r app/ -ll`).
-![Flake8 and Bandit Scan Output](./images/lint-and-bandit-logs.jpg)
+![Flake8 and Bandit Scan Output](./screenshots/lint-and-bandit-logs.jpg)
 
 ### 3. Container Vulnerability Scan — Before vs. After OS Patching
 * **Before (`exit-code: 1`):** Trivy detected 56 OS-level vulnerabilities in the unpatched Debian 13.8 base image and blocked the push to Docker Hub.
-  ![Trivy Scan Before Fix](./images/trivy-scan-before.jpg)
+  ![Trivy Scan Before Fix](./screenshots/trivy-scan-before.jpg)
 
 * **After (`0` Vulnerabilities):** After adding the OS package upgrade layer in the `Dockerfile`, Trivy verified 0 vulnerabilities across both the Debian base image and all Python packages.
-  ![Trivy Scan After Fix](./images/trivy-scan-after.jpg)
+  ![Trivy Scan After Fix](./screenshots/trivy-scan-after.jpg)
 
 ### 4. Verified Dual-Tagged Images on Docker Hub
 Confirms that both the immutable commit SHA tag (`92873727e6e154f8889cf07d3c3b995d56f1d219`) and `latest` point to the exact same verified digest (`85ba43891903`, compressed size `75.23 MB`).
-![Docker Hub Repository Tags](./images/dockerhub-tags.jpg)
+![Docker Hub Repository Tags](./screenshots/dockerhub-tags.jpg)
