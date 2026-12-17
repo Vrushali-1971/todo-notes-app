@@ -241,7 +241,6 @@ Shows `lint-and-test` and `validate-k8s` passing as quality gates before trigger
 |---------|-------|-----|
 | `500 Internal Server Error` when deleting notes in the browser | Web pod served requests before MySQL was ready or held an unhealthy connection | Configured `readinessProbe` and `livenessProbe` on `/health` so Kubernetes gates traffic until the app is ready and restarts hung pods |
 | Web pod stuck in `Init:Error` / `Init:CrashLoopBackOff` (`initContainer` never completing) | Shell syntax error in the `initContainer` `command` block while polling MySQL readiness | Inspected logs with `kubectl logs <pod-name> -c <init-container-name>`, fixed the shell syntax in `command`, and reapplied the `Deployment` |
-| `HPA` displays `<unknown>` for CPU metrics | `metrics-server` missing or CPU `requests` not defined in `Deployment` | Installed `metrics-server` and defined `resources.requests.cpu` on the `web` container |
 | Overlapping Gateway API routes for `/` and `/health` | Separate `HTTPRoute` manifests both defined `PathPrefix: /` for `todo-gateway` | Removed the redundant route manifest and routed all traffic cleanly through `todo-route` (`PathPrefix: /`) |
 | `lint-and-test` CI job failed on `bandit` security check (`B104`) | Hardcoded `0.0.0.0` interface binding in Flask application code | Externalized host binding to `FLASK_HOST` env variable (defaulting to `127.0.0.1` in code, injected as `0.0.0.0` in K8s) |
 | `build-and-push` CI job failed at Trivy scan (`exit-code: 1`) | Unpatched `HIGH`/`CRITICAL` OS vulnerabilities in the base Debian image | Added `apt-get update && apt-get upgrade -y` in the `Dockerfile` to patch OS packages during image build |
@@ -266,9 +265,9 @@ Shows `lint-and-test` and `validate-k8s` passing as quality gates before trigger
 
 ## Documentation
 
-- [`docs/docker.md`](docs/01-docker-architecture.md) — Multi-stage Docker build optimizations, non-root runtime security, and Docker Compose setup
-- [`docs/kubernetes.md`](docs/02-kubernetes-architecture.md) — Cluster architecture, MySQL StatefulSet persistence, Envoy Gateway API routing, and HPA autoscaling
-- [`docs/github-actions.md`](docs/github-actions.md) — GitHub Actions CI pipeline, security gates (`flake8`, `bandit`, `kubeconform`, `Trivy`), troubleshooting, and execution proof
+- [`docs/01-docker-architecture.md`](docs/01-docker-architecture.md) — Multi-stage Docker build optimizations, non-root runtime security, and Docker Compose setup
+- [`docs/02-kubernetes-architecture.md`](docs/02-kubernetes-architecture.md) — Cluster architecture, MySQL StatefulSet persistence, Envoy Gateway API routing, and HPA autoscaling
+- [`docs/03-github-actions.md`](docs/github-actions.md) — GitHub Actions CI pipeline, security gates (`flake8`, `bandit`, `kubeconform`, `Trivy`), troubleshooting, and execution proof
 
 
 ## Author
