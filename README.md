@@ -267,7 +267,7 @@ Shows `lint-and-test` and `validate-k8s` passing as quality gates before trigger
 
 - [`docs/01-docker-architecture.md`](docs/01-docker-architecture.md) — Multi-stage Docker build optimizations, non-root runtime security, and Docker Compose setup
 - [`docs/02-kubernetes-architecture.md`](docs/02-kubernetes-architecture.md) — Cluster architecture, MySQL StatefulSet persistence, Envoy Gateway API routing, and HPA autoscaling
-- [`docs/03-github-actions.md`](docs/github-actions.md) — GitHub Actions CI pipeline, security gates (`flake8`, `bandit`, `kubeconform`, `Trivy`), troubleshooting, and execution proof
+- [`docs/03-github-actions.md`](docs/03-github-actions.md) — GitHub Actions CI pipeline, security gates (`flake8`, `bandit`, `kubeconform`, `Trivy`), troubleshooting, and execution proof
 
 
 ## Author
