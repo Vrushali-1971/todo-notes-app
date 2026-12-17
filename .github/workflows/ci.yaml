@@ -3,8 +3,14 @@ name: CI - Build, scan and validate
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
 
 jobs:
   lint-and-test:
@@ -60,11 +66,11 @@ jobs:
           context: .
           load: true
           push: false
+          pull: true
+          no-cache: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/todo-notes-app:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/todo-notes-app:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       # Scan the local image before pushing
       - name: Scan Docker images for Vulnerabilites
