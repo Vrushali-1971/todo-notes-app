@@ -34,50 +34,46 @@ Application
   - Authenticates with Docker Hub and pushes only verified images (dual-tagged with `github.sha` and `latest`)
 
 ## Architecture
-```mermaid
-flowchart TB
-    Dev(["Developer Push / PR"]) --> CI
 
-    subgraph CI["GitHub Actions CI Pipeline"]
-        Lint["1. Lint & Security<br/>(Flake8 + Bandit)"]
-        K8sVal["2. Manifest Validation<br/>(Kubeconform)"]
-        BuildScan["3. Build & Trivy CVE Scan<br/>(Exit on HIGH/CRITICAL)"]
-        Lint & K8sVal --> BuildScan
+```mermaid
+flowchart LR
+    Dev(["Push / PR"]) --> CI
+
+    subgraph CI["GitHub Actions CI"]
+        direction TB
+        Lint["Flake8 & Bandit"] --> Scan["Build & Trivy Scan"]
+        K8sVal["Kubeconform"] --> Scan
     end
 
-    BuildScan -->|"Verified Image"| Registry[("Docker Hub<br/>vrushalicloud/todo-notes-app")]
-    Registry -.->|"Pulls Image"| WebDeploy
+    Scan -->|"Verified"| Reg[("Docker Hub")]
+    Reg -.->|"Pulls"| Web
 
-    User(["External User / Client"]) -->|"HTTP :30080 (NodePort)"| GW
+    User(["User :30080"]) --> GW
 
     subgraph K8s["Kubernetes Cluster (Kind)"]
-        subgraph GatewayLayer["L7 Ingress — Envoy Gateway API"]
-            GC["GatewayClass: eg<br/>(EnvoyProxy: kind-proxy-config)"] -.->|"Configures"| GW
-            GW["Gateway: todo-gateway<br/>Listener: HTTP :80"] -->|"parentRefs"| Route1["HTTPRoute: todo-route<br/>PathPrefix: /"]
+        direction LR
+        subgraph Ingress["Envoy Gateway API"]
+            direction TB
+            GC["GatewayClass: eg"] -.-> GW["Gateway: todo-gateway"]
+            GW --> Route["HTTPRoute: todo-route"]
         end
 
-        subgraph AppLayer["Stateless Application Tier"]
-            WebSvc["Service: web-service<br/>Type: ClusterIP (:5000)"]
-            HPA["HorizontalPodAutoscaler (HPA)<br/>Scales on CPU via metrics-server"] -.->|"Scales Replicas"| WebDeploy
-            WebDeploy["Deployment: web<br/>Flask + Gunicorn (:5000)<br/>Non-root | Liveness & Readiness Probes"]
-            CM["ConfigMap<br/>(DB_HOST, DB_PORT, DB_NAME)"] -.->|"Injects Env"| WebDeploy
-            Sec["Secret<br/>(DB_USER, DB_PASSWORD)"] -.->|"Injects Env"| WebDeploy
+        subgraph App["App Tier"]
+            direction TB
+            Svc["Service: web-service"] --> Web["Deployment: web<br/>Flask + Gunicorn"]
+            HPA["HPA (metrics-server)"] -.-> Web
+            Cfg["ConfigMap & Secret"] -.-> Web
         end
 
-        subgraph DataLayer["Stateful Database Tier"]
-            HeadlessSvc["Headless Service: mysql-headless<br/>clusterIP: None (:3306)"]
-            MySQL["StatefulSet: mysql-0<br/>MySQL (:3306)"]
-            PVC[("PersistentVolumeClaim (PVC)<br/>/var/lib/mysql")]
-            Sec -.->|"Injects Credentials"| MySQL
+        subgraph DB["Data Tier"]
+            direction TB
+            HSvc["Headless Svc :3306"] --> MySQL["StatefulSet: mysql-0"]
+            MySQL <--> PVC[("PVC")]
         end
 
-        Route1 -->|"backendRefs :5000"| WebSvc
-        WebSvc --> WebDeploy
-        WebDeploy -->|"1. initContainer waits for DB<br/>2. DNS: mysql-0.mysql-headless:3306"| HeadlessSvc
-        HeadlessSvc --> MySQL
-        MySQL <-->|"Persistent Storage"| PVC
+        Route --> Svc
+        Web -->|"initContainer + DNS"| HSvc
     end
-
 ```
 
 ## Tech Stack
