@@ -5,6 +5,8 @@ Automated Continuous Integration (CI) pipeline that lints Python code, scans for
 
 - **Workflow file:** [`ci.yaml`](../.github/workflows/ci.yaml)
 
+---
+
 ## Workflow Breakdown & Architecture Decisions
 
 ### 1. Workflow Triggers (`push` and `pull_request`)
@@ -48,6 +50,8 @@ Automated Continuous Integration (CI) pipeline that lints Python code, scans for
 
 - **Push Verified Image:** Pushes both the `github.sha` and `latest` tags of the verified image to Docker Hub once security checks pass.
 
+---
+
 ## Troubleshooting & Challenges Solved
 
 ### 1. Bandit Security Flag on All-Interface Binding (`0.0.0.0`)
@@ -71,6 +75,15 @@ Automated Continuous Integration (CI) pipeline that lints Python code, scans for
 
 - **Fix:** Regenerated the Docker Hub access token with **Read & Write** repository permissions and updated the `DOCKERHUB_TOKEN` secret in GitHub Actions, enabling successful image pushes.
 
+### 4. Trivy Scan Failed on Newly Patched Debian CVE (`CVE-2026-150246`) Due to Build Cache
+* **Symptom:** After a subsequent push, the Trivy step failed (`exit-code: 1`) reporting a `HIGH` severity vulnerability (`CVE-2026-150246` in `login.defs` and `passwd` / `shadow-utils`) with status `fixed` (`1:4.17.5-0+deb13u1`), even though `apt-get upgrade -y` was already present in the `Dockerfile`.
+* **Cause:** GitHub Actions Docker Buildx reused the cached `RUN apt-get update && apt-get upgrade -y` layer from an earlier build and did not pull the latest `python:3.12-slim` base image digest, leaving older OS packages in the image. Additionally, documentation-only commits were triggering unnecessary image builds.
+* **Fix:**
+  1. Added `pull: true` and `no-cache: true` to `docker/build-push-action@v6` in `.github/workflows/ci.yaml` (and removed `cache-from`/`cache-to`) so every CI build fetches the latest base image and executes a fresh `apt-get upgrade`.
+  2. Added `paths-ignore` (`'**.md'` and `'docs/**'`) under `on.push` and `on.pull_request` so documentation edits do not trigger redundant CI image builds.
+
+---
+
 ## Pipeline Execution Proof
 
 ### 1. CI Workflow Dependency Graph
@@ -91,3 +104,5 @@ Confirms clean code style validation and zero security findings across 129 lines
 ### 4. Verified Dual-Tagged Images on Docker Hub
 Confirms that both the immutable commit SHA tag (`92873727e6e154f8889cf07d3c3b995d56f1d219`) and `latest` point to the exact same verified digest (`85ba43891903`, compressed size `75.23 MB`).
 ![Docker Hub Repository Tags](./screenshots/dockerhub-tags.jpg)
+
+---
