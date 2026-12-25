@@ -24,3 +24,34 @@ Thumbs.db
 
 # Secrets
 k8s/secret.yaml
+
+# Local .terraform directories
+**/.terraform/*
+
+# .tfstate files (contain sensitive resource metadata and IDs)
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Exclude all .tfvars files, which may contain sensitive data (passwords, keys, tokens)
+*.tfvars
+*.tfvars.json
+
+# Ignore override files as they are usually used to override resources locally
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Ignore transient lock/plan files
+.terraform.tfstate.lock.info
+tfplan
+*.tfplan
+
+# Ignore CLI configuration files
+.terraformrc
+terraform.rc
+
