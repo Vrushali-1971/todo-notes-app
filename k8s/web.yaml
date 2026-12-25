@@ -90,7 +90,7 @@ kind: Service
 metadata:
   name: web-service
 spec:
-  type: ClusterIP
+  type: LoadBalancer
   selector:
     app: web
   ports:
