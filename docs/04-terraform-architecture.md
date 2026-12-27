@@ -13,6 +13,54 @@ After containerizing the `todo-notes-app` and automating image builds, `kubeconf
 * **Persistent Storage:** `aws-ebs-csi-driver` EKS add-on paired with a default `gp3` `StorageClass` dynamically provisioning a `1Gi` EBS volume (`ReadWriteOnce`) for the MySQL `StatefulSet`.
 * **Networking / Ingress:** `web-service` configured as `type: LoadBalancer` on port `5000`, provisioning an AWS Classic/Network Load Balancer (`*.us-west-2.elb.amazonaws.com`).
 
+## Infrastructure Architecture
+
+```mermaid
+flowchart TB
+    subgraph Local["Local / Bastion Environment"]
+        direction LR
+        TF["Terraform CLI<br/>(vpc.tf, eks.tf, variable.tf)"]
+        AWSCLI["AWS CLI<br/>(aws eks update-kubeconfig)"]
+        KCTL["kubectl<br/>(kubectl apply -f k8s/)"]
+    end
+
+    TF -->|"1. Provisions Infra"| AWSCloud
+    AWSCLI -.->|"2. Configures ~/.kube/config"| KCTL
+    KCTL -->|"3. Deploys Manifests"| EKS_CP
+
+    subgraph AWSCloud["AWS Cloud (us-west-2)"]
+        IAM["IAM Roles & Policies<br/>(Cluster, Node & EBS CSI Roles)"]
+
+        subgraph VPC["Custom VPC (10.0.0.0/16)"]
+            direction TB
+            IGW["Internet Gateway"]
+
+            subgraph PubSub["Public Subnets (2 AZs: 10.0.101.0/24, 10.0.102.0/24)"]
+                direction LR
+                NAT["Single NAT Gateway"]
+                ELB["AWS LoadBalancer<br/>(web-service :5000)"]
+            end
+
+            subgraph PrivSub["Private Subnets (2 AZs: 10.0.1.0/24, 10.0.2.0/24)"]
+                direction LR
+                Nodes["Managed Node Group<br/>(2x t3.medium EC2 Nodes)"]
+                EBS["AWS EBS Volume (gp3)<br/>(MySQL PVC)"]
+            end
+
+            IGW <--> NAT
+            IGW <--> ELB
+            NAT -.->|"Outbound Internet"| Nodes
+            ELB -->|"Routes Traffic"| Nodes
+            Nodes <-->|"EBS CSI Driver"| EBS
+        end
+
+        EKS_CP["Amazon EKS Control Plane<br/>(Managed API Server & etcd)"]
+
+        IAM -.->|"Permissions"| EKS_CP
+        IAM -.->|"Permissions"| Nodes
+        EKS_CP <-->|"Control & Kubelet"| Nodes
+    end
+```
 ## Project File Structure
 
 ### `providers.tf`
